@@ -1074,8 +1074,58 @@
             <p class="pay-note">Secured by Razorpay · Instant seat confirmation<br>By paying, you agree to our <a href="terms-and-conditions.html">Terms &amp; Conditions</a> · <a href="privacy-policy.html">Privacy Policy</a> · <a href="refund-policy.html">Refund Policy</a></p>
         </div>
     </div>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        (function initEnquiryPopup() {
+            const modal = document.getElementById('enquiryModal');
+            const openBtn = document.getElementById('openEnquiryBtn');
+            const closeBtn = document.getElementById('closeEnquiryBtn');
+            if (!modal) return;
+            let hasInteracted = false;
+
+            function openEnquiryModal() {
+                hasInteracted = true;
+                modal.classList.add('open');
+                modal.style.display = 'flex';
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeEnquiryModal() {
+                hasInteracted = true;
+                modal.classList.remove('open');
+                modal.style.display = '';
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            }
+
+            if (openBtn) {
+                openBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openEnquiryModal();
+                });
+            }
+            if (closeBtn) {
+                closeBtn.addEventListener('click', closeEnquiryModal);
+            }
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeEnquiryModal();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('open')) {
+                    closeEnquiryModal();
+                }
+            });
+
+            setTimeout(function () {
+                if (hasInteracted || modal.classList.contains('open') || window.__elv8RzpOpen) return;
+                const activeEl = document.activeElement;
+                if (activeEl && activeEl.closest && activeEl.closest('#payForm')) return;
+                openEnquiryModal();
+            }, 3000);
+        })();
+    </script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
     <script>const data = [['Think clearly', 'Structure your thoughts before you speak.'], ['Overcome hesitation', 'Express yourself with greater confidence.'], ['Respond effectively', 'Handle pressure conversations with composure.'], ['Strengthen presence', 'Use voice, tone and body language intentionally.'], ['Build credibility', 'Communicate with clarity and conviction.'], ['Create impact', 'Make your messages understood and remembered.']]; document.getElementById('outcomes').innerHTML = data.map((a, i) => `<article class="tile"><span class="num">0${i + 1}</span><h3>${a[0]}</h3><p>${a[1]}</p></article>`).join('');</script>
     <script>
         const RAZORPAY_KEY_ID = 'rzp_live_U1voYzV9ghDRb1';
@@ -1094,15 +1144,18 @@
             webAppUrl: 'https://script.google.com/macros/s/AKfycbxqoxeMt6GvdF1dy2z9CWqD2BkrUJ-Bql9Iyt-02MroFCNMMST3e0KfJLDjOCWzsjYOEw/exec'
         };
 
-        (function initEmailJS() {
-            if (typeof window.emailjs !== 'undefined' && EMAILJS_CONFIG.publicKey) {
+        function initEmailJS() {
+            if (typeof window.emailjs !== 'undefined' && EMAILJS_CONFIG.publicKey && !window.__elv8EmailJsInited) {
                 try {
                     window.emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+                    window.__elv8EmailJsInited = true;
                 } catch (err) {
                     console.warn('EmailJS init notice:', err);
                 }
             }
-        })();
+        }
+        initEmailJS();
+        document.addEventListener('DOMContentLoaded', initEmailJS);
 
         function sendToGoogleSheet(record, status) {
             status = status || 'PAID';
@@ -1292,6 +1345,7 @@
                     },
                     theme: { color: '#28d3d0' },
                     handler: function (response) {
+                        window.__elv8RzpOpen = false;
                         resetBtn();
                         const paymentId = (response && response.razorpay_payment_id) ? response.razorpay_payment_id : 'CONFIRMED';
                         const enrollmentRecord = {
@@ -1317,13 +1371,17 @@
                         });
                     },
                     modal: {
-                        ondismiss: resetBtn
+                        ondismiss: function () {
+                            window.__elv8RzpOpen = false;
+                            resetBtn();
+                        }
                     }
                 };
 
                 try {
                     const rzp = new window.Razorpay(options);
                     rzp.on('payment.failed', function (resp) {
+                        window.__elv8RzpOpen = false;
                         resetBtn();
                         const msg = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment could not be completed. Please try again.';
                         setStatus('err', '<b>Payment Failed</b>' + String(msg).replace(/[<>&"']/g, ''));
@@ -1333,8 +1391,10 @@
                             paymentId: (resp && resp.error && resp.error.metadata && resp.error.metadata.payment_id) ? resp.error.metadata.payment_id : 'FAILED'
                         }, 'FAILED: ' + msg);
                     });
+                    window.__elv8RzpOpen = true;
                     rzp.open();
                 } catch (err) {
+                    window.__elv8RzpOpen = false;
                     console.error('Razorpay open error:', err);
                     resetBtn();
                     setStatus('err', '<b>Could not open Razorpay</b>' + String(err && err.message ? err.message : 'Please try again.').replace(/[<>&"']/g, ''));
@@ -1371,74 +1431,6 @@
                 profession: 'popProfession'
             }
         });
-
-        (function initEnquiryPopup() {
-            const modal = document.getElementById('enquiryModal');
-            const openBtn = document.getElementById('openEnquiryBtn');
-            const closeBtn = document.getElementById('closeEnquiryBtn');
-            const STORAGE_KEY = 'elv8_enquiry_popup_shown';
-            if (!modal) return;
-
-            function markPopupShown() {
-                try {
-                    sessionStorage.setItem(STORAGE_KEY, '1');
-                } catch (err) { }
-            }
-
-            function openEnquiryModal() {
-                modal.classList.add('open');
-                modal.setAttribute('aria-hidden', 'false');
-                document.body.style.overflow = 'hidden';
-                markPopupShown();
-            }
-
-            function closeEnquiryModal() {
-                modal.classList.remove('open');
-                modal.setAttribute('aria-hidden', 'true');
-                document.body.style.overflow = '';
-                markPopupShown();
-            }
-
-            if (openBtn) {
-                openBtn.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    openEnquiryModal();
-                });
-            }
-            if (closeBtn) {
-                closeBtn.addEventListener('click', closeEnquiryModal);
-            }
-            modal.addEventListener('click', function (e) {
-                if (e.target === modal) closeEnquiryModal();
-            });
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && modal.classList.contains('open')) {
-                    closeEnquiryModal();
-                }
-            });
-
-            let alreadyShown = false;
-            try {
-                alreadyShown = sessionStorage.getItem(STORAGE_KEY) === '1';
-            } catch (err) {
-                alreadyShown = false;
-            }
-            if (!alreadyShown) {
-                setTimeout(function () {
-                    let shownNow = false;
-                    try {
-                        shownNow = sessionStorage.getItem(STORAGE_KEY) === '1';
-                    } catch (err) {
-                        shownNow = false;
-                    }
-                    if (shownNow || modal.classList.contains('open')) return;
-                    const activeEl = document.activeElement;
-                    if (activeEl && activeEl.closest && activeEl.closest('#payForm')) return;
-                    if (document.querySelector('.razorpay-container')) return;
-                    openEnquiryModal();
-                }, 5000);
-            }
-        })();
     </script>
 </body>
 
