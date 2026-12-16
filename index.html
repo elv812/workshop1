@@ -914,7 +914,7 @@
                 <div class="facts">
                     <div><b>20 Jan 2027</b><small>Workshop date</small></div>
                     <div><b>3 hours</b><small>Live online</small></div>
-                    <div><b>₹1/-</b><small>Investment</small></div>
+                    <div><b>₹199/-</b><small>Investment</small></div>
                 </div><a class="btn" href="#register">I'M READY TO UNMUTE ↗</a>
             </div>
         </header>
@@ -990,7 +990,7 @@
             <div class="eyebrow">Make your voice count</div>
             <h2>Don't let hesitation speak<br> louder than your potential.</h2>
             <p>20 January 2027 · 3 hours · Live online</p>
-            <h2 class="accent">₹1/-</h2>
+            <h2 class="accent">₹199/-</h2>
             <div class="pay-card">
                 <form id="payForm">
                     <div class="pay-grid">
@@ -1019,7 +1019,7 @@
                             <input id="regProfession" type="text" required placeholder="e.g. Software Engineer" autocomplete="organization-title">
                         </div>
                     </div>
-                    <button class="btn pay-btn" id="payBtn" type="submit">PAY ₹1/- &amp; RESERVE SEAT ↗</button>
+                    <button class="btn pay-btn" id="payBtn" type="submit">PAY ₹199/- &amp; RESERVE SEAT ↗</button>
                 </form>
                 <div class="pay-status" id="payStatus" role="status" aria-live="polite"></div>
                 <p class="pay-note">Secured by Razorpay · Instant seat confirmation<br>By paying, you agree to our <a href="terms-and-conditions.html">Terms &amp; Conditions</a> · <a href="privacy-policy.html">Privacy Policy</a> · <a href="refund-policy.html">Refund Policy</a></p>
@@ -1034,12 +1034,12 @@
             <a href="refund-policy.html">Refund &amp; Cancellation Policy</a>
         </div>
     </footer>
-    <div class="sticky"><strong>UNMUTE · ₹1/-</strong><a class="btn" href="#register">Register now</a></div>
+    <div class="sticky"><strong>UNMUTE · ₹199/-</strong><a class="btn" href="#register">Register now</a></div>
     <div class="enq-overlay" id="enquiryModal" role="dialog" aria-modal="true" aria-labelledby="enquiryTitle" aria-hidden="true">
         <div class="enq-modal">
             <button type="button" class="enq-close" id="closeEnquiryBtn" aria-label="Close registration popup">&times;</button>
             <div class="eyebrow">UNMUTE · Live Workshop</div>
-            <h3 id="enquiryTitle">Reserve your seat · ₹1/-</h3>
+            <h3 id="enquiryTitle">Reserve your seat · ₹199/-</h3>
             <p class="enq-sub">20 January 2027 · 3 hours · Live online</p>
             <form id="popupPayForm">
                 <div class="pay-grid">
@@ -1068,7 +1068,7 @@
                         <input id="popProfession" type="text" required placeholder="e.g. Software Engineer" autocomplete="organization-title">
                     </div>
                 </div>
-                <button class="btn pay-btn" id="popPayBtn" type="submit">PAY ₹1/- &amp; RESERVE SEAT ↗</button>
+                <button class="btn pay-btn" id="popPayBtn" type="submit">PAY ₹199/- &amp; RESERVE SEAT ↗</button>
             </form>
             <div class="pay-status" id="popPayStatus" role="status" aria-live="polite"></div>
             <p class="pay-note">Secured by Razorpay · Instant seat confirmation<br>By paying, you agree to our <a href="terms-and-conditions.html">Terms &amp; Conditions</a> · <a href="privacy-policy.html">Privacy Policy</a> · <a href="refund-policy.html">Refund Policy</a></p>
@@ -1079,6 +1079,11 @@
     <script>const data = [['Think clearly', 'Structure your thoughts before you speak.'], ['Overcome hesitation', 'Express yourself with greater confidence.'], ['Respond effectively', 'Handle pressure conversations with composure.'], ['Strengthen presence', 'Use voice, tone and body language intentionally.'], ['Build credibility', 'Communicate with clarity and conviction.'], ['Create impact', 'Make your messages understood and remembered.']]; document.getElementById('outcomes').innerHTML = data.map((a, i) => `<article class="tile"><span class="num">0${i + 1}</span><h3>${a[0]}</h3><p>${a[1]}</p></article>`).join('');</script>
     <script>
         const RAZORPAY_KEY_ID = 'rzp_live_U1voYzV9ghDRb1';
+        const WORKSHOP_AMOUNT_PAISE = 19900;
+        const WORKSHOP_AMOUNT_DECIMAL = (WORKSHOP_AMOUNT_PAISE / 100).toFixed(2);
+        const WORKSHOP_AMOUNT_INR = 'INR ' + WORKSHOP_AMOUNT_DECIMAL;
+        const WORKSHOP_AMOUNT_DISPLAY = '₹' + WORKSHOP_AMOUNT_DECIMAL;
+        const WORKSHOP_AMOUNT_SHORT = '₹' + (WORKSHOP_AMOUNT_PAISE % 100 === 0 ? String(WORKSHOP_AMOUNT_PAISE / 100) : WORKSHOP_AMOUNT_DECIMAL) + '/-';
         const EMAILJS_CONFIG = {
             publicKey: 'Wa9T8NdNmilF-xHPO',
             serviceId: 'service_7jyx44m',
@@ -1110,7 +1115,7 @@
                 whatsapp: record.whatsapp || '',
                 city: record.city || '',
                 profession: record.profession || '',
-                amount: record.amount || 'INR 1.00',
+                amount: record.amount || WORKSHOP_AMOUNT_INR,
                 paymentId: record.paymentId || (status === 'Initiated' ? 'Payment Initiated' : '-'),
                 status: status
             };
@@ -1147,7 +1152,7 @@
                 user_city: record.city,
                 profession: record.profession,
                 user_profession: record.profession,
-                amount: '₹1.00',
+                amount: record.displayAmount || WORKSHOP_AMOUNT_DISPLAY,
                 payment_id: record.paymentId,
                 date: formattedDate,
                 payment_date: formattedDate,
@@ -1204,7 +1209,7 @@
 
             function resetBtn() {
                 btn.disabled = false;
-                btn.textContent = 'PAY ₹1/- & RESERVE SEAT ↗';
+                btn.textContent = 'PAY ' + WORKSHOP_AMOUNT_SHORT + ' & RESERVE SEAT ↗';
             }
 
             function showConfirmedUI(record, emailOutcome) {
@@ -1223,7 +1228,7 @@
                     '<b>✓ Payment Successful — Seat Reserved!</b>' +
                     'Thank you, ' + esc(record.name) + '. Your seat for <strong>UNMUTE (20 Jan 2027)</strong> is confirmed.<br>' +
                     'Payment ID: <code>' + esc(record.paymentId) + '</code><br>' +
-                    'Amount Paid: <strong>₹1.00</strong><br>' +
+                    'Amount Paid: <strong>' + esc(record.displayAmount || WORKSHOP_AMOUNT_DISPLAY) + '</strong><br>' +
                     '<span>' + emailLine + '</span>' +
                     doneBtnHtml;
 
@@ -1266,13 +1271,13 @@
 
                 sendToGoogleSheet({
                     name, email, phone, whatsapp, city, profession,
-                    amount: 'INR 1.00',
+                    amount: WORKSHOP_AMOUNT_INR,
                     paymentId: 'Payment Initiated'
                 }, 'Initiated');
 
                 const options = {
                     key: RAZORPAY_KEY_ID,
-                    amount: 100,
+                    amount: WORKSHOP_AMOUNT_PAISE,
                     currency: 'INR',
                     name: 'ELV8 Academy',
                     description: 'UNMUTE: The Communication Reset (Live Workshop)',
@@ -1291,7 +1296,8 @@
                         const paymentId = (response && response.razorpay_payment_id) ? response.razorpay_payment_id : 'CONFIRMED';
                         const enrollmentRecord = {
                             name, email, phone, whatsapp, city, profession,
-                            amount: 'INR 1.00',
+                            amount: WORKSHOP_AMOUNT_INR,
+                            displayAmount: WORKSHOP_AMOUNT_DISPLAY,
                             paymentId,
                             paidAt: new Date().toISOString()
                         };
@@ -1323,7 +1329,7 @@
                         setStatus('err', '<b>Payment Failed</b>' + String(msg).replace(/[<>&"']/g, ''));
                         sendToGoogleSheet({
                             name, email, phone, whatsapp, city, profession,
-                            amount: 'INR 1.00',
+                            amount: WORKSHOP_AMOUNT_INR,
                             paymentId: (resp && resp.error && resp.error.metadata && resp.error.metadata.payment_id) ? resp.error.metadata.payment_id : 'FAILED'
                         }, 'FAILED: ' + msg);
                     });
