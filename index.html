@@ -1129,7 +1129,7 @@
         function sendEnrollmentEmails(record) {
             if (typeof window.emailjs === 'undefined' || !EMAILJS_CONFIG.publicKey) {
                 console.warn('EmailJS SDK unavailable.');
-                return;
+                return Promise.resolve({ ok: false, reason: 'EmailJS SDK unavailable' });
             }
             const formattedDate = new Date(record.paidAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
             const templateParams = {
@@ -1156,16 +1156,39 @@
                 whatsapp_group_link: 'https://chat.whatsapp.com/'
             };
 
+            const sends = [];
+            const opts = { publicKey: EMAILJS_CONFIG.publicKey };
+
             if (EMAILJS_CONFIG.adminTemplateId) {
-                window.emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.adminTemplateId, templateParams, EMAILJS_CONFIG.publicKey)
-                    .then(res => console.log('Admin notification sent:', res.status))
-                    .catch(err => console.error('Admin email failed:', err));
+                try {
+                    sends.push(
+                        window.emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.adminTemplateId, templateParams, opts)
+                            .then(res => { console.log('Admin notification sent:', res.status); return { kind: 'admin', ok: true }; })
+                            .catch(err => { console.error('Admin email failed:', err); return { kind: 'admin', ok: false, err }; })
+                    );
+                } catch (err) {
+                    console.error('Admin email exception:', err);
+                    sends.push(Promise.resolve({ kind: 'admin', ok: false, err }));
+                }
             }
             if (EMAILJS_CONFIG.userTemplateId) {
-                window.emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.userTemplateId, templateParams, EMAILJS_CONFIG.publicKey)
-                    .then(res => console.log('Student receipt sent:', res.status))
-                    .catch(err => console.error('Student email failed:', err));
+                try {
+                    sends.push(
+                        window.emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.userTemplateId, templateParams, opts)
+                            .then(res => { console.log('Student receipt sent:', res.status); return { kind: 'user', ok: true }; })
+                            .catch(err => { console.error('Student email failed:', err); return { kind: 'user', ok: false, err }; })
+                    );
+                } catch (err) {
+                    console.error('Student email exception:', err);
+                    sends.push(Promise.resolve({ kind: 'user', ok: false, err }));
+                }
             }
+
+            return Promise.all(sends).then(results => {
+                const userRes = results.find(r => r.kind === 'user');
+                const anyOk = results.some(r => r.ok);
+                return { ok: userRes ? userRes.ok : anyOk, results };
+            });
         }
 
         function attachCheckoutForm(cfg) {
@@ -1182,6 +1205,44 @@
             function resetBtn() {
                 btn.disabled = false;
                 btn.textContent = 'PAY ₹1/- & RESERVE SEAT ↗';
+            }
+
+            function showConfirmedUI(record, emailOutcome) {
+                const esc = v => String(v || '').replace(/[<>&"']/g, '');
+                let emailLine = 'Sending confirmation email to ' + esc(record.email) + '...';
+                if (emailOutcome) {
+                    emailLine = emailOutcome.ok
+                        ? 'Confirmation email sent to: ' + esc(record.email)
+                        : 'Registration saved! (Email dispatch pending — contact <a href="mailto:fazeela@elv8.co.in">fazeela@elv8.co.in</a> if not received)';
+                }
+                const doneBtnHtml = cfg.isPopup
+                    ? '<button type="button" class="btn pay-btn" style="margin-top:14px" onclick="document.getElementById(\'closeEnquiryBtn\').click()">DONE / CLOSE ✕</button>'
+                    : '';
+
+                const html =
+                    '<b>✓ Payment Successful — Seat Reserved!</b>' +
+                    'Thank you, ' + esc(record.name) + '. Your seat for <strong>UNMUTE (20 Jan 2027)</strong> is confirmed.<br>' +
+                    'Payment ID: <code>' + esc(record.paymentId) + '</code><br>' +
+                    'Amount Paid: <strong>₹1.00</strong><br>' +
+                    '<span>' + emailLine + '</span>' +
+                    doneBtnHtml;
+
+                form.style.display = 'none';
+                setStatus('ok', html);
+
+                if (cfg.isPopup) {
+                    const titleEl = document.getElementById('enquiryTitle');
+                    const subEl = document.querySelector('#enquiryModal .enq-sub');
+                    if (titleEl) titleEl.textContent = 'Seat Confirmed!';
+                    if (subEl) subEl.textContent = 'Your UNMUTE Live Workshop registration is complete.';
+                    const pageForm = document.getElementById('payForm');
+                    const pageStatus = document.getElementById('payStatus');
+                    if (pageForm && pageStatus) {
+                        pageForm.style.display = 'none';
+                        pageStatus.className = 'pay-status ok';
+                        pageStatus.innerHTML = html.replace(doneBtnHtml, '');
+                    }
+                }
             }
 
             form.addEventListener('submit', function (e) {
@@ -1226,7 +1287,8 @@
                     },
                     theme: { color: '#28d3d0' },
                     handler: function (response) {
-                        const paymentId = response.razorpay_payment_id;
+                        resetBtn();
+                        const paymentId = (response && response.razorpay_payment_id) ? response.razorpay_payment_id : 'CONFIRMED';
                         const enrollmentRecord = {
                             name, email, phone, whatsapp, city, profession,
                             amount: 'INR 1.00',
@@ -1242,35 +1304,35 @@
                             console.warn('Could not save registration locally:', err);
                         }
 
-                        sendEnrollmentEmails(enrollmentRecord);
+                        showConfirmedUI(enrollmentRecord, null);
                         sendToGoogleSheet(enrollmentRecord, 'PAID');
-
-                        form.style.display = 'none';
-                        const esc = v => String(v || '').replace(/[<>&"']/g, '');
-                        setStatus('ok',
-                            '<b>Payment Successful — Seat Reserved!</b>' +
-                            'Thank you, ' + esc(name) + '. Your registration for <strong>UNMUTE (20 Jan 2027)</strong> is confirmed.<br>' +
-                            'Payment ID: <code>' + esc(paymentId) + '</code><br>' +
-                            'Confirmation email sent to: ' + esc(email)
-                        );
+                        sendEnrollmentEmails(enrollmentRecord).then(outcome => {
+                            showConfirmedUI(enrollmentRecord, outcome);
+                        });
                     },
                     modal: {
                         ondismiss: resetBtn
                     }
                 };
 
-                const rzp = new window.Razorpay(options);
-                rzp.on('payment.failed', function (resp) {
+                try {
+                    const rzp = new window.Razorpay(options);
+                    rzp.on('payment.failed', function (resp) {
+                        resetBtn();
+                        const msg = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment could not be completed. Please try again.';
+                        setStatus('err', '<b>Payment Failed</b>' + String(msg).replace(/[<>&"']/g, ''));
+                        sendToGoogleSheet({
+                            name, email, phone, whatsapp, city, profession,
+                            amount: 'INR 1.00',
+                            paymentId: (resp && resp.error && resp.error.metadata && resp.error.metadata.payment_id) ? resp.error.metadata.payment_id : 'FAILED'
+                        }, 'FAILED: ' + msg);
+                    });
+                    rzp.open();
+                } catch (err) {
+                    console.error('Razorpay open error:', err);
                     resetBtn();
-                    const msg = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment could not be completed. Please try again.';
-                    setStatus('err', '<b>Payment Failed</b>' + String(msg).replace(/[<>&"']/g, ''));
-                    sendToGoogleSheet({
-                        name, email, phone, whatsapp, city, profession,
-                        amount: 'INR 1.00',
-                        paymentId: (resp && resp.error && resp.error.metadata && resp.error.metadata.payment_id) ? resp.error.metadata.payment_id : 'FAILED'
-                    }, 'FAILED: ' + msg);
-                });
-                rzp.open();
+                    setStatus('err', '<b>Could not open Razorpay</b>' + String(err && err.message ? err.message : 'Please try again.').replace(/[<>&"']/g, ''));
+                }
             });
         }
 
@@ -1278,6 +1340,7 @@
             formId: 'payForm',
             btnId: 'payBtn',
             statusId: 'payStatus',
+            isPopup: false,
             fields: {
                 name: 'regName',
                 email: 'regEmail',
@@ -1292,6 +1355,7 @@
             formId: 'popupPayForm',
             btnId: 'popPayBtn',
             statusId: 'popPayStatus',
+            isPopup: true,
             fields: {
                 name: 'popName',
                 email: 'popEmail',
