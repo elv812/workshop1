@@ -607,6 +607,10 @@
             margin-bottom: 14px
         }
 
+        .pay-full {
+            grid-column: 1 / -1
+        }
+
         .pay-field label {
             display: block;
             font-size: 12px;
@@ -1026,14 +1030,10 @@
                             <input id="regPhone" type="tel" required placeholder="+91 98765 43210" autocomplete="tel">
                         </div>
                         <div class="pay-field">
-                            <label for="regWhatsapp">WhatsApp Number *</label>
-                            <input id="regWhatsapp" type="tel" required placeholder="+91 98765 43210" autocomplete="tel">
-                        </div>
-                        <div class="pay-field">
                             <label for="regCity">City *</label>
                             <input id="regCity" type="text" required placeholder="e.g. Chennai" autocomplete="address-level2">
                         </div>
-                        <div class="pay-field">
+                        <div class="pay-field pay-full">
                             <label for="regProfession">Profession / Role *</label>
                             <input id="regProfession" type="text" required placeholder="e.g. Software Engineer" autocomplete="organization-title">
                         </div>
@@ -1075,14 +1075,10 @@
                         <input id="popPhone" type="tel" required placeholder="+91 98765 43210" autocomplete="tel">
                     </div>
                     <div class="pay-field">
-                        <label for="popWhatsapp">WhatsApp Number *</label>
-                        <input id="popWhatsapp" type="tel" required placeholder="+91 98765 43210" autocomplete="tel">
-                    </div>
-                    <div class="pay-field">
                         <label for="popCity">City *</label>
                         <input id="popCity" type="text" required placeholder="e.g. Chennai" autocomplete="address-level2">
                     </div>
-                    <div class="pay-field">
+                    <div class="pay-field pay-full">
                         <label for="popProfession">Profession / Role *</label>
                         <input id="popProfession" type="text" required placeholder="e.g. Software Engineer" autocomplete="organization-title">
                     </div>
@@ -1197,7 +1193,7 @@
                 name: record.name || '',
                 email: record.email || '',
                 phone: record.phone || '',
-                whatsapp: record.whatsapp || '',
+                whatsapp: record.whatsapp || record.phone || '',
                 city: record.city || '',
                 profession: record.profession || '',
                 amount: record.amount || WORKSHOP_AMOUNT_INR,
@@ -1231,8 +1227,8 @@
                 user_email: record.email,
                 phone: record.phone,
                 user_phone: record.phone,
-                whatsapp: record.whatsapp,
-                user_whatsapp: record.whatsapp,
+                whatsapp: record.whatsapp || record.phone || '',
+                user_whatsapp: record.whatsapp || record.phone || '',
                 city: record.city,
                 user_city: record.city,
                 profession: record.profession,
@@ -1340,10 +1336,9 @@
                 const name = document.getElementById(cfg.fields.name).value.trim();
                 const email = document.getElementById(cfg.fields.email).value.trim();
                 const phone = document.getElementById(cfg.fields.phone).value.trim();
-                const whatsapp = document.getElementById(cfg.fields.whatsapp).value.trim();
                 const city = document.getElementById(cfg.fields.city).value.trim();
                 const profession = document.getElementById(cfg.fields.profession).value.trim();
-                if (!name || !email || !phone || !whatsapp || !city || !profession) return;
+                if (!name || !email || !phone || !city || !profession) return;
 
                 trackMetaPixel('CompleteRegistration', {
                     content_name: 'UNMUTE: The Communication Reset',
@@ -1362,7 +1357,7 @@
                 btn.textContent = 'OPENING RAZORPAY...';
 
                 sendToGoogleSheet({
-                    name, email, phone, whatsapp, city, profession,
+                    name, email, phone, city, profession,
                     amount: WORKSHOP_AMOUNT_INR,
                     paymentId: 'Payment Initiated'
                 }, 'Initiated');
@@ -1378,7 +1373,6 @@
                         workshop: 'UNMUTE - The Communication Reset',
                         date: '20 Jan 2027',
                         duration: '3 hours',
-                        whatsapp_number: whatsapp,
                         city,
                         profession
                     },
@@ -1389,7 +1383,7 @@
                         const hasVerifiedId = Boolean(response && response.razorpay_payment_id);
                         const paymentId = hasVerifiedId ? response.razorpay_payment_id : 'CONFIRMED';
                         const enrollmentRecord = {
-                            name, email, phone, whatsapp, city, profession,
+                            name, email, phone, city, profession,
                             amount: WORKSHOP_AMOUNT_INR,
                             displayAmount: WORKSHOP_AMOUNT_DISPLAY,
                             paymentId,
@@ -1436,7 +1430,7 @@
                         const msg = (resp && resp.error && resp.error.description) ? resp.error.description : 'Payment could not be completed. Please try again.';
                         setStatus('err', '<b>Payment Failed</b>' + String(msg).replace(/[<>&"']/g, ''));
                         sendToGoogleSheet({
-                            name, email, phone, whatsapp, city, profession,
+                            name, email, phone, city, profession,
                             amount: WORKSHOP_AMOUNT_INR,
                             paymentId: (resp && resp.error && resp.error.metadata && resp.error.metadata.payment_id) ? resp.error.metadata.payment_id : 'FAILED'
                         }, 'FAILED: ' + msg);
@@ -1467,7 +1461,6 @@
                 name: 'regName',
                 email: 'regEmail',
                 phone: 'regPhone',
-                whatsapp: 'regWhatsapp',
                 city: 'regCity',
                 profession: 'regProfession'
             }
@@ -1482,7 +1475,6 @@
                 name: 'popName',
                 email: 'popEmail',
                 phone: 'popPhone',
-                whatsapp: 'popWhatsapp',
                 city: 'popCity',
                 profession: 'popProfession'
             }
